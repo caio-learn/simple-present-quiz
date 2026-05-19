@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Present Quiz (Starter A1)</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f0f4f8;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .quiz-container {
+            background-color: #fff;
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        p.subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-bottom: 30px;
+        }
+        .question-card {
+            display: none;
+        }
+        .question-card.active {
+            display: block;
+        }
+        .question-text {
+            font-size: 1.2rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+        }
+        .options-list {
+            list-style: none;
+            padding: 0;
+        }
+        .option-item {
+            background-color: #ecf0f1;
+            padding: 12px 15px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .option-item:hover {
+            background-color: #d5dbdb;
+        }
+        .option-item.correct {
+            background-color: #2ecc71;
+            color: white;
+        }
+        .option-item.wrong {
+            background-color: #e74c3c;
+            color: white;
+        }
+        .footer {
+            margin-top: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .btn:disabled {
+            background-color: #bdc3c7;
+            cursor: not-allowed;
+        }
+        #result-screen {
+            text-align: center;
+            display: none;
+        }
+        .score {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #27ae60;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="quiz-container">
+    <div id="quiz-screen">
+        <h1>Simple Present Tense</h1>
+        <p class="subtitle">Practice: Affirmative, Negative & Interrogative</p>
+        
+        <div id="questions-container"></div>
+
+        <div class="footer">
+            <span id="progress">Question 1 of 20</span>
+            <button id="next-btn" class="btn" onclick="nextQuestion()" disabled>Next</button>
+        </div>
+    </div>
+
+    <div id="result-screen">
+        <h1>Quiz Completed!</h1>
+        <p>Your final score is:</p>
+        <div class="score" id="final-score">0 / 20</div>
+        <button class="btn" onclick="restartQuiz()">Try Again</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        // Affirmative
+        { q: "1. She _______ breakfast at 7 o'clock every morning.", answers: ["have", "has", "havs"], correct: 1 },
+        { q: "2. They _______ English on Mondays.", answers: ["study", "studies", "studying"], correct: 0 },
+        { q: "3. He _______ in a big hotel downtown.", answers: ["work", "working", "works"], correct: 2 },
+        { q: "4. I _______ to the gym after school.", answers: ["goes", "go", "going"], correct: 1 },
+        { q: "5. We _______ in London.", answers: ["lives", "live", "are live"], correct: 1 },
+        { q: "6. My dog _______ a lot during the night.", answers: ["barks", "bark", "barking"], correct: 0 },
+        { q: "7. You _______ very good English.", answers: ["speaks", "speak", "speaking"], correct: 1 },
+        
+        // Negative
+        { q: "8. I _______ like milk in my coffee.", answers: ["doesn't", "don't", "not"], correct: 1 },
+        { q: "9. Sarah _______ work on Sundays.", answers: ["don't", "isn't", "doesn't"], correct: 2 },
+        { q: "10. We _______ live near the beach.", answers: ["doesn't", "don't", "no"], correct: 1 },
+        { q: "11. Mark _______ watch TV in the afternoon.", answers: ["doesn't", "don't", "not"], correct: 0 },
+        { q: "12. They _______ speak French, only English.", answers: ["doesn't", "don't", "aren't"], correct: 1 },
+        { q: "13. It _______ rain very much in summer.", answers: ["doesn't", "don't", "no"], correct: 0 },
+        { q: "14. You _______ need a passport for this trip.", answers: ["doesn't", "not", "don't"], correct: 2 },
+
+        // Interrogative
+        { q: "15. _______ you live in an apartment?", answers: ["Do", "Does", "Are"], correct: 0 },
+        { q: "16. _______ your brother play soccer?", answers: ["Do", "Does", "Is"], correct: 1 },
+        { q: "17. Where _______ they work?", answers: ["do", "does", "are"], correct: 0 },
+        { q: "18. _______ she speak Spanish?", answers: ["Do", "Does", "Is"], correct: 1 },
+        { q: "19. What time _______ you wake up?", answers: ["does", "are", "do"], correct: 2 },
+        { q: "20. _______ it take a long time to learn English?", answers: ["Does", "Do", "Is"], correct: 0 }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+    let answered = false;
+
+    function loadQuiz() {
+        const container = document.getElementById('questions-container');
+        container.innerHTML = '';
+        
+        questions.forEach((item, index) => {
+            const card = document.createElement('div');
+            card.className = `question-card ${index === 0 ? 'active' : ''}`;
+            card.id = `q-${index}`;
+
+            const qText = document.createElement('div');
+            qText.className = 'question-text';
+            qText.innerText = item.q;
+            card.appendChild(qText);
+
+            const optionsList = document.createElement('ul');
+            optionsList.className = 'options-list';
+
+            item.answers.forEach((ans, ansIdx) => {
+                const li = document.createElement('li');
+                li.className = 'option-item';
+                li.innerText = ans;
+                li.onclick = () => selectAnswer(index, ansIdx, li);
+                optionsList.appendChild(li);
+            });
+
+            card.appendChild(optionsList);
+            container.appendChild(card);
+        });
+        updateProgress();
+    }
+
+    function selectAnswer(qIdx, ansIdx, element) {
+        if (answered) return;
+        
+        answered = true;
+        const currentQuestion = questions[qIdx];
+        const card = document.getElementById(`q-${qIdx}`);
+        const options = card.getElementsByClassName('option-item');
+
+        if (ansIdx === currentQuestion.correct) {
+            element.classList.add('correct');
+            score++;
+        } else {
+            element.classList.add('wrong');
+            options[currentQuestion.correct].classList.add('correct');
+        }
+
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function nextQuestion() {
+        const currentCard = document.getElementById(`q-${currentQuestionIndex}`);
+        currentCard.classList.remove('active');
+
+        currentQuestionIndex++;
+        answered = false;
+        document.getElementById('next-btn').disabled = true;
+
+        if (currentQuestionIndex < questions.length) {
+            const nextCard = document.getElementById(`q-${currentQuestionIndex}`);
+            nextCard.classList.add('active');
+            updateProgress();
+        } else {
+            showResults();
+        }
+    }
+
+    function updateProgress() {
+        document.getElementById('progress').innerText = `Question ${currentQuestionIndex + 1} of ${questions.length}`;
+    }
+
+    function showResults() {
+        document.getElementById('quiz-screen').style.display = 'none';
+        document.getElementById('result-screen').style.display = 'block';
+        document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        answered = false;
+        document.getElementById('quiz-screen').style.display = 'block';
+        document.getElementById('result-screen').style.display = 'none';
+        document.getElementById('next-btn').disabled = true;
+        loadQuiz();
+    }
+
+    // Initialize
+    window.onload = loadQuiz;
+</script>
+
+</body>
+</html>
